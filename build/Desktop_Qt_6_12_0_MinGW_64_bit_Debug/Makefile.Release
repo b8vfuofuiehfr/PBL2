@@ -149,6 +149,9 @@ release/moc_RegisterDialog.cpp: ../../src/ui/RegisterDialog.h \
 		../../../6.12.0/mingw_64/include/QtWidgets \
 		../../src/models/NguoiDung.h \
 		../../src/core/Vector.h \
+		../../src/models/QuanLyDanhBa.h \
+		../../src/models/ThanhPho.h \
+		../../src/models/ThueBaoCoDinh.h \
 		release/moc_predefs.h \
 		../../../6.12.0/mingw_64/bin/moc.exe
 	C:\Users\Win\Desktop\6.12.0\mingw_64\bin\moc.exe $(DEFINES) --include C:/Users/Win/Desktop/PBL2/build/Desktop_Qt_6_12_0_MinGW_64_bit_Debug/release/moc_predefs.h -IC:/Users/Win/Desktop/6.12.0/mingw_64/mkspecs/win32-g++ -IC:/Users/Win/Desktop/PBL2 -IC:/Users/Win/Desktop/PBL2/src -IC:/Users/Win/Desktop/PBL2/src/core -IC:/Users/Win/Desktop/PBL2/src/models -IC:/Users/Win/Desktop/PBL2/src/ui -IC:/Users/Win/Desktop/6.12.0/mingw_64/include -IC:/Users/Win/Desktop/6.12.0/mingw_64/include/QtWidgets -IC:/Users/Win/Desktop/6.12.0/mingw_64/include/QtGui -IC:/Users/Win/Desktop/6.12.0/mingw_64/include/QtCore -I. -IC:/Users/Win/Desktop/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++ -IC:/Users/Win/Desktop/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/x86_64-w64-mingw32 -IC:/Users/Win/Desktop/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/c++/backward -IC:/Users/Win/Desktop/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include -IC:/Users/Win/Desktop/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include-fixed -IC:/Users/Win/Desktop/Tools/mingw1310_64/x86_64-w64-mingw32/include ..\..\src\ui\RegisterDialog.h -o release\moc_RegisterDialog.cpp
@@ -156,9 +159,9 @@ release/moc_RegisterDialog.cpp: ../../src/ui/RegisterDialog.h \
 release/moc_DanhBaWindow.cpp: ../../src/ui/DanhBaWindow.h \
 		../../../6.12.0/mingw_64/include/QtWidgets \
 		../../src/models/QuanLyDanhBa.h \
-		../../src/core/Vector.h \
 		../../src/models/ThanhPho.h \
 		../../src/models/ThueBaoCoDinh.h \
+		../../src/core/Vector.h \
 		../../src/models/NguoiDung.h \
 		release/moc_predefs.h \
 		../../../6.12.0/mingw_64/bin/moc.exe
@@ -377,6 +380,8 @@ release/ThanhPho.o: ../../src/models/ThanhPho.cpp ../../src/models/ThanhPho.h \
 	$(CXX) -c $(CXXFLAGS) $(INCPATH) -o release\ThanhPho.o ..\..\src\models\ThanhPho.cpp
 
 release/QuanLyDanhBa.o: ../../src/models/QuanLyDanhBa.cpp ../../src/models/QuanLyDanhBa.h \
+		../../src/models/ThanhPho.h \
+		../../src/models/ThueBaoCoDinh.h \
 		../../src/core/Vector.h
 	$(CXX) -c $(CXXFLAGS) $(INCPATH) -o release\QuanLyDanhBa.o ..\..\src\models\QuanLyDanhBa.cpp
 
@@ -388,21 +393,27 @@ release/LoginDialog.o: ../../src/ui/LoginDialog.cpp ../../src/ui/LoginDialog.h \
 		../../../6.12.0/mingw_64/include/QtWidgets \
 		../../src/models/NguoiDung.h \
 		../../src/core/Vector.h \
-		../../src/ui/RegisterDialog.h
+		../../src/ui/RegisterDialog.h \
+		../../src/models/QuanLyDanhBa.h \
+		../../src/models/ThanhPho.h \
+		../../src/models/ThueBaoCoDinh.h
 	$(CXX) -c $(CXXFLAGS) $(INCPATH) -o release\LoginDialog.o ..\..\src\ui\LoginDialog.cpp
 
 release/RegisterDialog.o: ../../src/ui/RegisterDialog.cpp ../../src/ui/RegisterDialog.h \
 		../../../6.12.0/mingw_64/include/QtWidgets \
 		../../src/models/NguoiDung.h \
-		../../src/core/Vector.h
+		../../src/core/Vector.h \
+		../../src/models/QuanLyDanhBa.h \
+		../../src/models/ThanhPho.h \
+		../../src/models/ThueBaoCoDinh.h
 	$(CXX) -c $(CXXFLAGS) $(INCPATH) -o release\RegisterDialog.o ..\..\src\ui\RegisterDialog.cpp
 
 release/DanhBaWindow.o: ../../src/ui/DanhBaWindow.cpp ../../src/ui/DanhBaWindow.h \
 		../../../6.12.0/mingw_64/include/QtWidgets \
 		../../src/models/QuanLyDanhBa.h \
-		../../src/core/Vector.h \
 		../../src/models/ThanhPho.h \
 		../../src/models/ThueBaoCoDinh.h \
+		../../src/core/Vector.h \
 		../../src/models/NguoiDung.h
 	$(CXX) -c $(CXXFLAGS) $(INCPATH) -o release\DanhBaWindow.o ..\..\src\ui\DanhBaWindow.cpp
 

@@ -32,10 +32,12 @@ protected:
 
     void khoiTao();
     void thietLapGiaoDienChung();
-    virtual void thietLapChucNangRieng() = 0; // Ham thuan ao -> Abstract Class
+    virtual void thietLapChucNangRieng() = 0;
 
     void taiDanhSachTinh();
     void hienThiLenBang(const string& tenTinh);
+    bool kiemTraHopLe(const QStringList& fields, const QString& thongBaoThieu);
+    void capNhatNhanDinhDanh(int index, QLabel* lbl, QLineEdit* txt);
     void closeEvent(QCloseEvent *event) override;
 
 signals:
@@ -53,7 +55,6 @@ public:
     virtual ~DanhBaWindow();
 };
 
-// ================= GIAO DIEN ADMIN =================
 class AdminWindow : public DanhBaWindow
 {
     Q_OBJECT
@@ -61,10 +62,20 @@ class AdminWindow : public DanhBaWindow
 private:
     QPushButton *btnThemTinh;
     QPushButton *btnXoaTinh;
+
+    QComboBox *cbLoai;
+    QLineEdit *txtTen;
+    QLabel    *lblDinhDanh;
+    QLineEdit *txtDinhDanh;
+    QLineEdit *txtDiaChi;
+    QLineEdit *txtSoDuoi;
+
     QPushButton *btnThemThueBao;
     QPushButton *btnSuaThueBao;
     QPushButton *btnXoaThueBao;
     QPushButton *btnXoaTrung;
+
+    void lamMoiForm();
 
 protected:
     void thietLapChucNangRieng() override;
@@ -76,18 +87,32 @@ private slots:
     void onSuaThueBao();
     void onXoaThueBao();
     void onXoaTrung();
+    void onChonDong(int row, int column);
 
 public:
     AdminWindow(NguoiDung* user, QWidget *parent = nullptr);
 };
 
-// ================= GIAO DIEN USER =================
 class UserWindow : public DanhBaWindow
 {
     Q_OBJECT
 
+private:
+    QLabel      *lblThongTinSoHuu;
+    QComboBox   *cbLoaiCuaToi;
+    QLineEdit   *txtTenCuaToi;
+    QLabel      *lblDinhDanhCuaToi;
+    QLineEdit   *txtDinhDanhCuaToi;
+    QLineEdit   *txtDiaChiCuaToi;
+    QPushButton *btnCapNhatCuaToi;
+
+    void taiThongTinThueBaoCuaToi();
+
 protected:
     void thietLapChucNangRieng() override;
+
+private slots:
+    void onCapNhatCuaToi();
 
 public:
     UserWindow(NguoiDung* user, QWidget *parent = nullptr);

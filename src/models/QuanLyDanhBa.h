@@ -1,6 +1,7 @@
 #ifndef QUANLYDANHBA_H
 #define QUANLYDANHBA_H
 
+#include "ThanhPho.h"
 #include "Vector.h"
 #include <string>
 
@@ -9,8 +10,9 @@ using namespace std;
 class QuanLyDanhBa
 {
 private:
-    Vector<string> dsTinh;
+    Vector<ThanhPho*> dsThanhPho;
     QuanLyDanhBa();
+    ~QuanLyDanhBa();
 
 public:
     QuanLyDanhBa(const QuanLyDanhBa&) = delete;
@@ -21,8 +23,15 @@ public:
         return instance;
     }
 
-    const Vector<string>& getDanhSachTinh() const { return dsTinh; }
-    void themTinh(const string& tinh);
-    void xoaTinh(const string& tinh);
+    const Vector<ThanhPho*>& getDanhSachThanhPho() const { return dsThanhPho; }
+    ThanhPho* timThanhPho(const string& tenTinh);
+    ThanhPho* timThanhPhoTheoMaVung(const string& maVung);
+
+    bool themTinh(const string& tenTinh, const string& maVung);
+    void xoaTinh(const string& tenTinh);
+
+    void docFile();
+    void ghiFile();
 };
+
 #endif

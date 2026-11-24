@@ -19,7 +19,7 @@ private:
     int binarySearchTheoSDT(const string& soDuoi);
 
 public:
-    ThanhPho(const string& ten);
+    ThanhPho(const string& ten, const string& mv = "");
     ~ThanhPho();
 
     const string& getTenTinh() const { return tenTinh; }
@@ -27,18 +27,16 @@ public:
     int getTongThueBao() const { return dsThueBao.size(); }
     int getSoCaNhan() const;
     int getSoDoanhNghiep() const;
-    void setMaVung(const string& ma) { maVung = ma; }
     Vector<ThueBaoCoDinh*>& getDanhSachThueBao() { return dsThueBao; }
+    const Vector<ThueBaoCoDinh*>& getDanhSachThueBao() const { return dsThueBao; }
 
-    void docFile();
-    void ghiFile();
+    void themThueBaoTuFile(ThueBaoCoDinh* tb);
 
-    bool kiemTraTrungSDT(const string& soDuoi);
     bool kiemTraTonTai(const string& soDuoi);
     bool themThueBao(ThueBaoCoDinh* tb);
-    bool suaThueBao(int index, const string& ten, const string& dd, const string& dc, const string& sd);
+    bool suaThueBao(int index, int loai, const string& ten, const string& dd, const string& dc, const string& sd);
     bool xoaThueBao(const string& soDuoi);
-    int xoaSoTrung();
+    Vector<string> xoaSoTrung();
     void sapXepDanhBa(int tieuChi);
 };
 

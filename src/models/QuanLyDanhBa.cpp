@@ -2,61 +2,130 @@
 #include <fstream>
 #include <sstream>
 
-static string getPathCSDL()
+static string getDataPath(const string& fileName)
 {
-    ifstream f("data/DanhBa.dat");
-    if (f.good()) return "data/DanhBa.dat";
-    return "C:/Users/Win/Desktop/PBL2/data/DanhBa.dat";
+    ifstream f1("data/Tinh.dat");
+    ifstream f2("data/DanhBa.dat");
+    if (f1.good() || f2.good()) return "data/" + fileName;
+    return "C:/Users/Win/Desktop/PBL2/data/" + fileName;
 }
 
 QuanLyDanhBa::QuanLyDanhBa()
 {
-    ifstream file(getPathCSDL());
-    if (!file) return;
-    string line;
-    while (getline(file, line)) {
-        if (line.empty()) continue;
-        stringstream ss(line);
-        string tinh;
-        getline(ss, tinh, '|');
-        bool daCo = false;
-        for (const string& x : dsTinh) {
-            if (x == tinh) { daCo = true; break; }
-        }
-        if (!daCo && !tinh.empty()) dsTinh.push_back(tinh);
-    }
-    file.close();
+    docFile();
 }
 
-void QuanLyDanhBa::themTinh(const string& tinh)
+QuanLyDanhBa::~QuanLyDanhBa()
 {
-    for (const string& x : dsTinh) if (x == tinh) return;
-    dsTinh.push_back(tinh);
+    for (int i = 0; i < dsThanhPho.size(); i++) delete dsThanhPho[i];
+    
+    dsThanhPho.clear();
 }
 
-void QuanLyDanhBa::xoaTinh(const string& tinh)
+ThanhPho* QuanLyDanhBa::timThanhPho(const string& tenTinh)
 {
-    int viTri = -1;
-    for (int i = 0; i < dsTinh.size(); i++) {
-        if (dsTinh[i] == tinh) { viTri = i; break; }
-    }
-    if (viTri != -1) dsTinh.erase(viTri);
+    for (int i = 0; i < dsThanhPho.size(); i++) if (dsThanhPho[i]->getTenTinh() == tenTinh) return dsThanhPho[i];
+    
+    return nullptr;
+}
 
-    Vector<string> cacDongGiuLai;
-    ifstream in(getPathCSDL());
-    if (in) {
+ThanhPho* QuanLyDanhBa::timThanhPhoTheoMaVung(const string& maVung)
+{
+    for (int i = 0; i < dsThanhPho.size(); i++) if (dsThanhPho[i]->getMaVung() == maVung) return dsThanhPho[i];
+    
+    return nullptr;
+}
+
+void QuanLyDanhBa::docFile()
+{
+    for (int i = 0; i < dsThanhPho.size(); i++) delete dsThanhPho[i];
+    dsThanhPho.clear();
+
+    // 1. Doc danh sach tinh & ma vung tu Tinh.dat
+    ifstream inTinh(getDataPath("Tinh.dat"));
+    if (inTinh) {
         string line;
-        while (getline(in, line)) {
+        while (getline(inTinh, line)) {
+            if (!line.empty() && line.back() == '\r') line.pop_back();
             if (line.empty()) continue;
+
             stringstream ss(line);
-            string ten;
+            string ten, mv;
             getline(ss, ten, '|');
-            if (ten != tinh) cacDongGiuLai.push_back(line);
+            getline(ss, mv, '|');
+
+            if (!ten.empty() && !mv.empty()
+                && timThanhPho(ten) == nullptr
+                && timThanhPhoTheoMaVung(mv) == nullptr) {
+                dsThanhPho.push_back(new ThanhPho(ten, mv));
+            }
         }
-        in.close();
+        inTinh.close();
     }
 
-    ofstream out(getPathCSDL());
-    for (int i = 0; i < cacDongGiuLai.size(); i++) out << cacDongGiuLai[i] << "\n";
-    out.close();
+    ifstream inDB(getDataPath("DanhBa.dat"));
+    if (inDB) {
+        string line;
+        while (getline(inDB, line)) {
+            if (!line.empty() && line.back() == '\r') line.pop_back();
+            if (line.empty()) continue;
+
+            stringstream ss(line);
+            string mv, phanDuoi;
+            getline(ss, mv, '|');
+            getline(ss, phanDuoi);
+
+            ThanhPho* tp = timThanhPhoTheoMaVung(mv);
+            if (tp != nullptr) {
+                ThueBaoCoDinh* tb = ThueBaoCoDinh::chinhsuadata(phanDuoi);
+                if (tb != nullptr) tp->themThueBaoTuFile(tb);
+            }
+        }
+        inDB.close();
+    }
+}
+
+void QuanLyDanhBa::ghiFile()
+{
+    ofstream outTinh(getDataPath("Tinh.dat"));
+    if (outTinh) {
+        for (int i = 0; i < dsThanhPho.size(); i++) {
+            outTinh << dsThanhPho[i]->getTenTinh() << "|" << dsThanhPho[i]->getMaVung() << "\n";
+        }
+        outTinh.close();
+    }
+
+    ofstream outDB(getDataPath("DanhBa.dat"));
+    if (outDB) {
+        for (int i = 0; i < dsThanhPho.size(); i++) {
+            const string& mv = dsThanhPho[i]->getMaVung();
+            const auto& dsTB = dsThanhPho[i]->getDanhSachThueBao();
+            for (int j = 0; j < dsTB.size(); j++) {
+                outDB << mv << "|" << dsTB[j]->taochuoi() << "\n";
+            }
+        }
+        outDB.close();
+    }
+}
+
+bool QuanLyDanhBa::themTinh(const string& tenTinh, const string& maVung)
+{
+    if (tenTinh.empty() || maVung.empty()) return false;
+    if (timThanhPho(tenTinh) != nullptr || timThanhPhoTheoMaVung(maVung) != nullptr) return false;
+
+    dsThanhPho.push_back(new ThanhPho(tenTinh, maVung));
+    ghiFile();
+    return true;
+}
+
+void QuanLyDanhBa::xoaTinh(const string& tenTinh)
+{
+    for (int i = 0; i < dsThanhPho.size(); i++) {
+        if (dsThanhPho[i]->getTenTinh() == tenTinh) {
+            delete dsThanhPho[i];
+            dsThanhPho.erase(i);
+            ghiFile();
+            return;
+        }
+    }
 }
