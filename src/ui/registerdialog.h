@@ -2,21 +2,17 @@
 #define REGISTERDIALOG_H
 
 #include <QtWidgets>
-#include "NguoiDung.h"
-#include "QuanLyDanhBa.h"
 
 class RegisterDialog : public QDialog
 {
     Q_OBJECT
 
 private:
-    QLineEdit   *txtUser;
-    QLineEdit   *txtPass;
-    QLineEdit   *txtConfirmPass;
-    QLineEdit   *txtSDT;
-    QLabel      *lblTinhNhanDien;
-    QPushButton *btnXacNhan;
-    QPushButton *btnHuy;
+    QLineEdit *txtUser;
+    QLineEdit *txtPass;
+    QLineEdit *txtConfirmPass;
+    QLineEdit *txtSDT;
+    QLabel    *lblTinhNhanDien;
 
 private slots:
     void onDangKy();

@@ -2,9 +2,10 @@
 #define DANHBAWINDOW_H
 
 #include <QtWidgets>
-#include "QuanLyDanhBa.h"
-#include "ThanhPho.h"
-#include "NguoiDung.h"
+#include <string>
+
+class NguoiDung;
+class ThanhPho;
 
 // ================= LOP TRU TUONG (ABSTRACT CLASS) =================
 class DanhBaWindow : public QMainWindow
@@ -15,27 +16,20 @@ protected:
     NguoiDung* currentUser;
     bool isLoggingOut;
 
-    QVBoxLayout *mainLayout;
-    QHBoxLayout *topLayout;
-
-    QLabel *lblVaiTro;
-    QLabel *lblThongKe;
-    QPushButton *btnDangXuat;
-
-    QComboBox *cbTinh;
-    QLineEdit *txtTimKiem;
-    QPushButton *btnTimKiem;
-    QPushButton *btnSapXep;
-    QPushButton *btnThongKe;
-
+    QVBoxLayout  *mainLayout;
+    QHBoxLayout  *topLayout;
+    QLabel       *lblThongKe;
+    QComboBox    *cbTinh;
+    QLineEdit    *txtTimKiem;
     QTableWidget *tableDanhBa;
 
     void khoiTao();
     void thietLapGiaoDienChung();
     virtual void thietLapChucNangRieng() = 0;
 
-    void taiDanhSachTinh();
-    void hienThiLenBang(const string& tenTinh);
+    ThanhPho* getTinhHienTai() const;
+    void taiDanhSachTinh(const std::string& tinhChon = "");
+    void hienThiLenBang(const std::string& tenTinh);
     bool kiemTraHopLe(const QStringList& fields, const QString& thongBaoThieu);
     void capNhatNhanDinhDanh(int index, QLabel* lbl, QLineEdit* txt);
     void closeEvent(QCloseEvent *event) override;
@@ -60,9 +54,6 @@ class AdminWindow : public DanhBaWindow
     Q_OBJECT
 
 private:
-    QPushButton *btnThemTinh;
-    QPushButton *btnXoaTinh;
-
     QComboBox *cbLoai;
     QLineEdit *txtTen;
     QLabel    *lblDinhDanh;
@@ -70,12 +61,8 @@ private:
     QLineEdit *txtDiaChi;
     QLineEdit *txtSoDuoi;
 
-    QPushButton *btnThemThueBao;
-    QPushButton *btnSuaThueBao;
-    QPushButton *btnXoaThueBao;
-    QPushButton *btnXoaTrung;
-
     void lamMoiForm();
+    bool layThongTinForm(std::string& ten, std::string& dd, std::string& dc, std::string& sd, const QString& thongBaoThieu);
 
 protected:
     void thietLapChucNangRieng() override;
@@ -106,7 +93,7 @@ private:
     QLineEdit   *txtDiaChiCuaToi;
     QPushButton *btnCapNhatCuaToi;
 
-    void taiThongTinThueBaoCuaToi();
+    void taiThongTinThueBaoCuaToi(bool chonTinh = true);
 
 protected:
     void thietLapChucNangRieng() override;

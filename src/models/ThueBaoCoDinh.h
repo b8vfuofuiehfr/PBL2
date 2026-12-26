@@ -3,56 +3,58 @@
 
 #include <string>
 
-using namespace std;
 // ================= LOP TRU TUONG (ABSTRACT CLASS) =================
 class ThueBaoCoDinh
 {
 protected:
-    string tenDonVi;
-    string diaChi;
-    string soDuoi;
+    std::string tenDonVi;
+    std::string diaChi;
+    std::string soDuoi;
 
 public:
-    ThueBaoCoDinh(const string& ten, const string& dc, const string& sd);
-    virtual ~ThueBaoCoDinh();
+    ThueBaoCoDinh(const std::string& ten, const std::string& dc, const std::string& sd)
+        : tenDonVi(ten), diaChi(dc), soDuoi(sd) {}
+    virtual ~ThueBaoCoDinh() = default;
 
-    virtual string taochuoi() const = 0;
     virtual int getLoai() const = 0;
-    virtual string getDinhDanh() const = 0;
-    virtual void setDinhDanh(const string& dd) = 0;
+    virtual const std::string& getDinhDanh() const = 0;
+    virtual void setDinhDanh(const std::string& dd) = 0;
 
-    const string& getTenDonVi() const { return tenDonVi; }
-    const string& getDiaChi() const { return diaChi; }
-    const string& getSoDuoi() const { return soDuoi; }
-    void setTenDonVi(const string& ten) { tenDonVi = ten; }
-    void setDiaChi(const string& dc) { diaChi = dc; }
-    void setSoDuoi(const string& sd) { soDuoi = sd; }
+    std::string taochuoi() const;
+    const std::string& getTenDonVi() const { return tenDonVi; }
+    const std::string& getDiaChi() const { return diaChi; }
+    const std::string& getSoDuoi() const { return soDuoi; }
+    void setTenDonVi(const std::string& ten) { tenDonVi = ten; }
+    void setDiaChi(const std::string& dc) { diaChi = dc; }
+    void setSoDuoi(const std::string& sd) { soDuoi = sd; }
 
-    static ThueBaoCoDinh* chinhsuadata(const string& line);
+    static ThueBaoCoDinh* chinhsuadata(const std::string& line);
 };
-//============
+
 class ThueBaoCaNhan : public ThueBaoCoDinh
 {
 private:
-    string cccd;
+    std::string cccd;
+
 public:
-    ThueBaoCaNhan(const string& ten, const string& cc, const string& dc, const string& sd);
-    string taochuoi() const override;
+    ThueBaoCaNhan(const std::string& ten, const std::string& cc, const std::string& dc, const std::string& sd)
+        : ThueBaoCoDinh(ten, dc, sd), cccd(cc) {}
     int getLoai() const override { return 1; }
-    string getDinhDanh() const override { return cccd; }
-    void setDinhDanh(const string& dd) override { cccd = dd; }
+    const std::string& getDinhDanh() const override { return cccd; }
+    void setDinhDanh(const std::string& dd) override { cccd = dd; }
 };
 
 class ThueBaoDoanhNghiep : public ThueBaoCoDinh
 {
 private:
-    string maSoThue;
+    std::string maSoThue;
+
 public:
-    ThueBaoDoanhNghiep(const string& ten, const string& mst, const string& dc, const string& sd);
-    string taochuoi() const override;
+    ThueBaoDoanhNghiep(const std::string& ten, const std::string& mst, const std::string& dc, const std::string& sd)
+        : ThueBaoCoDinh(ten, dc, sd), maSoThue(mst) {}
     int getLoai() const override { return 2; }
-    string getDinhDanh() const override { return maSoThue; }
-    void setDinhDanh(const string& dd) override { maSoThue = dd; }
+    const std::string& getDinhDanh() const override { return maSoThue; }
+    void setDinhDanh(const std::string& dd) override { maSoThue = dd; }
 };
 
 #endif

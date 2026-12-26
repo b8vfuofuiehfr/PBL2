@@ -1,38 +1,44 @@
 #include "ThueBaoCoDinh.h"
-#include <sstream>
 
-ThueBaoCoDinh::ThueBaoCoDinh(const string& ten, const string& dc, const string& sd)
-    : tenDonVi(ten), diaChi(dc), soDuoi(sd) {}
+using std::string;
 
-ThueBaoCoDinh::~ThueBaoCoDinh() {}
-
-ThueBaoCaNhan::ThueBaoCaNhan(const string& ten, const string& cc, const string& dc, const string& sd)
-    : ThueBaoCoDinh(ten, dc, sd), cccd(cc) {}
-
-string ThueBaoCaNhan::taochuoi() const
+static string tachTruong(const string& line, size_t& pos)
 {
-    return "1|" + tenDonVi + "|" + cccd + "|" + diaChi + "|" + soDuoi;
+    if (pos > line.size()) return "";
+    size_t sep = line.find('|', pos);
+    if (sep == string::npos) {
+        string out = line.substr(pos);
+        pos = line.size() + 1;
+        return out;
+    }
+    string out = line.substr(pos, sep - pos);
+    pos = sep + 1;
+    return out;
 }
 
-ThueBaoDoanhNghiep::ThueBaoDoanhNghiep(const string& ten, const string& mst, const string& dc, const string& sd)
-    : ThueBaoCoDinh(ten, dc, sd), maSoThue(mst) {}
-
-string ThueBaoDoanhNghiep::taochuoi() const
+string ThueBaoCoDinh::taochuoi() const
 {
-    return "2|" + tenDonVi + "|" + maSoThue + "|" + diaChi + "|" + soDuoi;
+    const string& dd = getDinhDanh();
+    string kq;
+    kq.reserve(5 + tenDonVi.size() + dd.size() + diaChi.size() + soDuoi.size());
+    kq += (getLoai() == 1 ? '1' : '2');
+    kq += '|'; kq += tenDonVi;
+    kq += '|'; kq += dd;
+    kq += '|'; kq += diaChi;
+    kq += '|'; kq += soDuoi;
+    return kq;
 }
 
 ThueBaoCoDinh* ThueBaoCoDinh::chinhsuadata(const string& line)
 {
-    stringstream ss(line);
-    string flag, ten, thongTinRieng, diaChi, soDuoi;
-    getline(ss, flag, '|');
-    getline(ss, ten, '|');
-    getline(ss, thongTinRieng, '|');
-    getline(ss, diaChi, '|');
-    getline(ss, soDuoi, '|');
+    size_t pos = 0;
+    string flag = tachTruong(line, pos);
+    string ten  = tachTruong(line, pos);
+    string dd   = tachTruong(line, pos);
+    string dc   = tachTruong(line, pos);
+    string sd   = tachTruong(line, pos);
 
-    if (flag == "1") return new ThueBaoCaNhan(ten, thongTinRieng, diaChi, soDuoi);
-    if (flag == "2") return new ThueBaoDoanhNghiep(ten, thongTinRieng, diaChi, soDuoi);
+    if (flag == "1") return new ThueBaoCaNhan(ten, dd, dc, sd);
+    if (flag == "2") return new ThueBaoDoanhNghiep(ten, dd, dc, sd);
     return nullptr;
 }

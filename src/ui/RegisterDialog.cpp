@@ -1,11 +1,21 @@
 #include "RegisterDialog.h"
+#include "NguoiDung.h"
+#include "QuanLyDanhBa.h"
+
+using std::string;
+
+static QLineEdit* taoInput(const QString& placeholder, bool isPass = false)
+{
+    QLineEdit* edit = new QLineEdit();
+    edit->setPlaceholderText(placeholder);
+    if (isPass) edit->setEchoMode(QLineEdit::Password);
+    return edit;
+}
 
 static ThanhPho* tachSDT(const string& sdt, string& soDuoiOut)
 {
     if (sdt.empty()) return nullptr;
-    for (char c : sdt) {
-        if (c < '0' || c > '9') return nullptr;
-    }
+    for (char c : sdt) if (c < '0' || c > '9') return nullptr;
 
     const auto& dsTP = QuanLyDanhBa::getInstance().getDanhSachThanhPho();
     ThanhPho* bestTP = nullptr;
@@ -13,15 +23,13 @@ static ThanhPho* tachSDT(const string& sdt, string& soDuoiOut)
 
     for (int i = 0; i < dsTP.size(); i++) {
         const string& mv = dsTP[i]->getMaVung();
-        if (!mv.empty() && sdt.size() > mv.size() && sdt.compare(0, mv.size(), mv) == 0) 
-            if (mv.size() > maxLen) {
-                maxLen = mv.size();
-                bestTP = dsTP[i];
-            }
+        if (!mv.empty() && sdt.size() > mv.size() && sdt.compare(0, mv.size(), mv) == 0 && mv.size() > maxLen) {
+            maxLen = mv.size();
+            bestTP = dsTP[i];
+        }
     }
 
-    if (bestTP != nullptr) soDuoiOut = sdt.substr(maxLen);
-    
+    if (bestTP) soDuoiOut = sdt.substr(maxLen);
     return bestTP;
 }
 
@@ -31,29 +39,15 @@ RegisterDialog::RegisterDialog(QWidget *parent) : QDialog(parent)
     resize(420, 270);
 
     QVBoxLayout *mainLayout = new QVBoxLayout(this);
-
-    QLabel *lblTitle = new QLabel("DANG KY TAI KHOAN NGUOI DUNG");
+    QLabel *lblTitle = new QLabel("<b>DANG KY TAI KHOAN NGUOI DUNG</b>");
     lblTitle->setAlignment(Qt::AlignCenter);
-    QFont f = lblTitle->font();
-    f.setBold(true);
-    lblTitle->setFont(f);
     mainLayout->addWidget(lblTitle);
 
     QFormLayout *form = new QFormLayout();
-    txtUser = new QLineEdit();
-    txtUser->setPlaceholderText("Nhap ten dang nhap");
-
-    txtPass = new QLineEdit();
-    txtPass->setPlaceholderText("Nhap mat khau");
-    txtPass->setEchoMode(QLineEdit::Password);
-
-    txtConfirmPass = new QLineEdit();
-    txtConfirmPass->setPlaceholderText("Nhap lai mat khau");
-    txtConfirmPass->setEchoMode(QLineEdit::Password);
-
-    txtSDT = new QLineEdit();
-    txtSDT->setPlaceholderText("VD: 02363881234 hoac 02839301234");
-
+    txtUser        = taoInput("Nhap ten dang nhap");
+    txtPass        = taoInput("Nhap mat khau", true);
+    txtConfirmPass = taoInput("Nhap lai mat khau", true);
+    txtSDT         = taoInput("VD: 02363881234 hoac 02839301234");
     lblTinhNhanDien = new QLabel("<i>Nhap SĐT kem ma vung de tu dong nhan dien Tinh/TP</i>");
 
     form->addRow("Tai khoan:", txtUser);
@@ -64,8 +58,8 @@ RegisterDialog::RegisterDialog(QWidget *parent) : QDialog(parent)
     mainLayout->addLayout(form);
 
     QHBoxLayout *btnLayout = new QHBoxLayout();
-    btnXacNhan = new QPushButton("Dang Ky");
-    btnHuy     = new QPushButton("Huy");
+    QPushButton *btnXacNhan = new QPushButton("Dang Ky");
+    QPushButton *btnHuy     = new QPushButton("Huy");
     btnLayout->addWidget(btnXacNhan);
     btnLayout->addWidget(btnHuy);
     mainLayout->addLayout(btnLayout);
@@ -79,8 +73,7 @@ RegisterDialog::RegisterDialog(QWidget *parent) : QDialog(parent)
 void RegisterDialog::onSDTChanged(const QString& text)
 {
     string soDuoi;
-    ThanhPho* tp = tachSDT(text.trimmed().toStdString(), soDuoi);
-    if (tp != nullptr) {
+    if (ThanhPho* tp = tachSDT(text.trimmed().toStdString(), soDuoi)) {
         lblTinhNhanDien->setText(
             QString("<b>%1</b> (Ma vung: <b>%2</b> | So duoi: <b>%3</b>)")
                 .arg(QString::fromStdString(tp->getTenTinh()))
@@ -94,11 +87,7 @@ void RegisterDialog::onSDTChanged(const QString& text)
 
 void RegisterDialog::onDangKy()
 {
-    QString u   = txtUser->text().trimmed();
-    QString p   = txtPass->text();
-    QString cp  = txtConfirmPass->text();
-    QString sdt = txtSDT->text().trimmed();
-
+    QString u = txtUser->text().trimmed(), p = txtPass->text(), cp = txtConfirmPass->text(), sdt = txtSDT->text().trimmed();
     if (u.isEmpty() || p.isEmpty() || cp.isEmpty() || sdt.isEmpty()) {
         QMessageBox::warning(this, "Thieu thong tin", "Vui long nhap day du tai khoan, mat khau va so dien thoai!");
         return;
@@ -114,13 +103,12 @@ void RegisterDialog::onDangKy()
 
     string soDuoi;
     ThanhPho* tp = tachSDT(sdt.toStdString(), soDuoi);
-    if (tp == nullptr) {
+    if (!tp) {
         QMessageBox::critical(this, "Sai dinh dang", "So dien thoai khong hop le hoac khong khop ma vung tinh/thanh pho nao!");
         return;
     }
 
-    if (tp->kiemTraTonTai(soDuoi)
-        || QuanLyTaiKhoan::getInstance().kiemTraThueBaoDaCoTaiKhoan(tp->getMaVung(), soDuoi)) {
+    if (QuanLyTaiKhoan::getInstance().kiemTraThueBaoDaCoTaiKhoan(tp->getMaVung(), soDuoi)) {
         QMessageBox::critical(this, "Trung so", "So dien thoai nay da ton tai trong he thong!");
         return;
     }
@@ -128,7 +116,7 @@ void RegisterDialog::onDangKy()
     ThueBaoCoDinh* tbMoi = new ThueBaoCaNhan("", "", "", soDuoi);
     if (!tp->themThueBao(tbMoi)) {
         delete tbMoi;
-        QMessageBox::critical(this, "Loi", "Khong the tao thue bao moi!");
+        QMessageBox::critical(this, "Trung so", "So dien thoai nay da ton tai trong he thong!");
         return;
     }
 
@@ -138,7 +126,7 @@ void RegisterDialog::onDangKy()
         return;
     }
 
-    QuanLyDanhBa::getInstance().ghiFile();
+    QuanLyDanhBa::getInstance().ghiFileDanhBa();
     QMessageBox::information(this, "Thanh cong",
         QString("Dang ky thanh cong!\nTinh/TP: %1 | SĐT: (%2) %3\nVui long dang nhap de cap nhat thong tin ca nhan.")
             .arg(QString::fromStdString(tp->getTenTinh()))

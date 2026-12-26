@@ -9,6 +9,7 @@ INCLUDEPATH += $$PWD/src \
 
 HEADERS += \
     src/core/Vector.h \
+    src/core/Algorithm.h \
     src/models/ThueBaoCoDinh.h \
     src/models/ThanhPho.h \
     src/models/QuanLyDanhBa.h \

@@ -1,4 +1,9 @@
 #include "DanhBaWindow.h"
+#include "NguoiDung.h"
+#include "QuanLyDanhBa.h"
+#include "ThanhPho.h"
+
+using std::string;
 
 static string cheMaDinhDanh(const string& dd)
 {
@@ -7,20 +12,46 @@ static string cheMaDinhDanh(const string& dd)
     return dd.substr(0, 3) + "****" + dd.substr(dd.length() - 3);
 }
 
+static bool chiChuaChuSo(const QString& s)
+{
+    if (s.isEmpty()) return false;
+    for (int i = 0; i < s.size(); i++) if (s[i] < '0' || s[i] > '9') return false;
+    return true;
+}
+
+static QLineEdit* taoInput(const QString& placeholder)
+{
+    QLineEdit* edit = new QLineEdit();
+    edit->setPlaceholderText(placeholder);
+    return edit;
+}
+
+static void dienDongBang(QTableWidget* tbl, int row, const QStringList& cols, const QColor* bg = nullptr)
+{
+    for (int c = 0; c < cols.size(); c++) {
+        QTableWidgetItem* item = new QTableWidgetItem(cols[c]);
+        if (bg) item->setBackground(*bg);
+        tbl->setItem(row, c, item);
+    }
+}
+
 // ==================== DANHBAWINDOW (LOP CHA) ====================
 DanhBaWindow::DanhBaWindow(NguoiDung* user, QWidget *parent)
     : QMainWindow(parent), currentUser(user), isLoggingOut(false) {}
 
-DanhBaWindow::~DanhBaWindow()
-{
-    delete currentUser;
-}
+DanhBaWindow::~DanhBaWindow() { delete currentUser; }
 
 void DanhBaWindow::khoiTao()
 {
     thietLapGiaoDienChung();
     thietLapChucNangRieng();
     taiDanhSachTinh();
+}
+
+ThanhPho* DanhBaWindow::getTinhHienTai() const
+{
+    if (cbTinh->count() == 0) return nullptr;
+    return QuanLyDanhBa::getInstance().timThanhPho(cbTinh->currentText().toStdString());
 }
 
 bool DanhBaWindow::kiemTraHopLe(const QStringList& fields, const QString& thongBaoThieu)
@@ -40,35 +71,28 @@ bool DanhBaWindow::kiemTraHopLe(const QStringList& fields, const QString& thongB
 
 void DanhBaWindow::capNhatNhanDinhDanh(int index, QLabel* lbl, QLineEdit* txt)
 {
-    if (index == 0) {
-        lbl->setText("So CCCD:");
-        txt->setPlaceholderText("Nhap so CCCD");
-    } else {
-        lbl->setText("Ma so thue:");
-        txt->setPlaceholderText("Nhap ma so thue");
-    }
+    lbl->setText(index == 0 ? "So CCCD:" : "Ma so thue:");
+    txt->setPlaceholderText(index == 0 ? "Nhap so CCCD" : "Nhap ma so thue");
 }
 
 void DanhBaWindow::thietLapGiaoDienChung()
 {
     resize(980, 680);
-
     QWidget *centralWidget = new QWidget(this);
     mainLayout = new QVBoxLayout(centralWidget);
 
     QHBoxLayout *authLayout = new QHBoxLayout();
-    QString ten = currentUser ? QString::fromStdString(currentUser->getTenDangNhap()) : "User";
-    QString role = currentUser ? QString::fromStdString(currentUser->getVaiTro()) : "USER";
-    lblVaiTro = new QLabel("Nguoi dung: <b>" + ten + "</b> | Vai tro: <b>" + role + "</b>");
-    btnDangXuat = new QPushButton("Dang Xuat / Doi Tai Khoan");
-    authLayout->addWidget(lblVaiTro, 1);
+    QString ten  = currentUser ? QString::fromStdString(currentUser->getTenDangNhap()) : "User";
+    QString role = currentUser ? QString(currentUser->getVaiTro()) : "USER";
+    QPushButton *btnDangXuat = new QPushButton("Dang Xuat / Doi Tai Khoan");
+    authLayout->addWidget(new QLabel("Nguoi dung: <b>" + ten + "</b> | Vai tro: <b>" + role + "</b>"), 1);
     authLayout->addWidget(btnDangXuat);
     mainLayout->addLayout(authLayout);
 
     topLayout = new QHBoxLayout();
     cbTinh = new QComboBox();
-    btnSapXep = new QPushButton("Sap Xep");
-    btnThongKe = new QPushButton("Thong Ke");
+    QPushButton *btnSapXep  = new QPushButton("Sap Xep");
+    QPushButton *btnThongKe = new QPushButton("Thong Ke");
     topLayout->addWidget(new QLabel("Tinh/TP:"));
     topLayout->addWidget(cbTinh, 1);
     topLayout->addWidget(btnSapXep);
@@ -76,9 +100,8 @@ void DanhBaWindow::thietLapGiaoDienChung()
     mainLayout->addLayout(topLayout);
 
     QHBoxLayout *searchLayout = new QHBoxLayout();
-    txtTimKiem = new QLineEdit();
-    txtTimKiem->setPlaceholderText("Nhap so duoi can tim");
-    btnTimKiem = new QPushButton("Tim Kiem");
+    txtTimKiem = taoInput("Nhap so duoi can tim");
+    QPushButton *btnTimKiem = new QPushButton("Tim Kiem");
     searchLayout->addWidget(txtTimKiem, 1);
     searchLayout->addWidget(btnTimKiem);
     mainLayout->addLayout(searchLayout);
@@ -95,7 +118,6 @@ void DanhBaWindow::thietLapGiaoDienChung()
 
     lblThongKe = new QLabel("Thong ke: Tong: 0 | Ca nhan: 0 | Doanh nghiep: 0");
     mainLayout->addWidget(lblThongKe);
-
     setCentralWidget(centralWidget);
 
     connect(btnDangXuat, &QPushButton::clicked, this, &DanhBaWindow::onDangXuat);
@@ -119,14 +141,17 @@ void DanhBaWindow::onDangXuat()
     close();
 }
 
-void DanhBaWindow::taiDanhSachTinh()
+void DanhBaWindow::taiDanhSachTinh(const string& tinhChon)
 {
     cbTinh->blockSignals(true);
     cbTinh->clear();
     const auto& ds = QuanLyDanhBa::getInstance().getDanhSachThanhPho();
+    int idxChon = 0;
     for (int i = 0; i < ds.size(); i++) {
         cbTinh->addItem(QString::fromStdString(ds[i]->getTenTinh()));
+        if (!tinhChon.empty() && ds[i]->getTenTinh() == tinhChon) idxChon = i;
     }
+    if (cbTinh->count() > 0) cbTinh->setCurrentIndex(idxChon);
     cbTinh->blockSignals(false);
 
     if (cbTinh->count() > 0) hienThiLenBang(cbTinh->currentText().toStdString());
@@ -138,45 +163,43 @@ void DanhBaWindow::taiDanhSachTinh()
 
 void DanhBaWindow::hienThiLenBang(const string& tenTinh)
 {
-    tableDanhBa->setRowCount(0);
     ThanhPho* tp = QuanLyDanhBa::getInstance().timThanhPho(tenTinh);
-    if (tp == nullptr) {
+    if (!tp) {
+        tableDanhBa->setRowCount(0);
         lblThongKe->setText("Thong ke: Tong: 0 | Ca nhan: 0 | Doanh nghiep: 0");
         return;
     }
 
-    auto& ds = tp->getDanhSachThueBao();
-    string mv = tp->getMaVung();
-    bool laAdmin = (currentUser != nullptr && currentUser->coQuyenChinhSua());
+    const auto& ds = tp->getDanhSachThueBao();
+    const string& mv = tp->getMaVung();
+    const QString mvPrefix = QString::fromStdString("(" + mv + ") ");
+    const bool laAdmin = (currentUser && currentUser->coQuyenChinhSua());
+    const bool cungTinhUser = (!laAdmin && currentUser && mv == currentUser->getMaVung());
+    const string& userSoDuoi = currentUser ? currentUser->getSoDuoi() : mv;
+    const QColor highlightColor(46, 139, 87, 90);
 
+    tableDanhBa->setUpdatesEnabled(false);
+    tableDanhBa->setRowCount(ds.size());
     for (int i = 0; i < ds.size(); i++) {
-        bool laCuaToi = (!laAdmin && currentUser != nullptr
-                         && mv == currentUser->getMaVung()
-                         && ds[i]->getSoDuoi() == currentUser->getSoDuoi());
+        const ThueBaoCoDinh* tb = ds[i];
+        bool laCuaToi = (cungTinhUser && tb->getSoDuoi() == userSoDuoi);
+        QString dd = QString::fromStdString((laAdmin || laCuaToi) ? tb->getDinhDanh() : cheMaDinhDanh(tb->getDinhDanh()));
 
-        string dinhDanh = (laAdmin || laCuaToi) ? ds[i]->getDinhDanh() : cheMaDinhDanh(ds[i]->getDinhDanh());
-
-        tableDanhBa->insertRow(i);
-        tableDanhBa->setItem(i, 0, new QTableWidgetItem(QString::number(i + 1)));
-        tableDanhBa->setItem(i, 1, new QTableWidgetItem(ds[i]->getLoai() == 1 ? "Ca Nhan" : "Doanh Nghiep"));
-        tableDanhBa->setItem(i, 2, new QTableWidgetItem(QString::fromStdString(ds[i]->getTenDonVi())));
-        tableDanhBa->setItem(i, 3, new QTableWidgetItem(QString::fromStdString(dinhDanh)));
-        tableDanhBa->setItem(i, 4, new QTableWidgetItem(QString::fromStdString(ds[i]->getDiaChi())));
-        tableDanhBa->setItem(i, 5, new QTableWidgetItem(QString::fromStdString("(" + mv + ") " + ds[i]->getSoDuoi())));
-
-        if (laCuaToi) {
-            for (int col = 0; col < 6; col++) {
-                tableDanhBa->item(i, col)->setBackground(QColor(46, 139, 87, 90));
-            }
-        }
+        dienDongBang(tableDanhBa, i, {
+            QString::number(i + 1),
+            tb->getLoai() == 1 ? "Ca Nhan" : "Doanh Nghiep",
+            QString::fromStdString(tb->getTenDonVi()),
+            dd,
+            QString::fromStdString(tb->getDiaChi()),
+            mvPrefix + QString::fromStdString(tb->getSoDuoi())
+        }, laCuaToi ? &highlightColor : nullptr);
     }
+    tableDanhBa->setUpdatesEnabled(true);
 
     lblThongKe->setText(
         QString("<b>Thong ke [%1]:</b> Tong: <b>%2</b> thue bao | Ca nhan: <b>%3</b> | Doanh nghiep: <b>%4</b>")
             .arg(QString::fromStdString(tenTinh))
-            .arg(tp->getTongThueBao())
-            .arg(tp->getSoCaNhan())
-            .arg(tp->getSoDoanhNghiep())
+            .arg(tp->getTongThueBao()).arg(tp->getSoCaNhan()).arg(tp->getSoDoanhNghiep())
     );
 }
 
@@ -188,23 +211,17 @@ void DanhBaWindow::onChonTinh(int index)
 void DanhBaWindow::onTimKiem()
 {
     QString tuKhoa = txtTimKiem->text().trimmed();
-    if (tuKhoa.isEmpty()) return;
+    ThanhPho* tp = getTinhHienTai();
+    if (tuKhoa.isEmpty() || !tp) return;
 
-    string tinh = cbTinh->currentText().toStdString();
-    ThanhPho* tp = QuanLyDanhBa::getInstance().timThanhPho(tinh);
-    if (tp == nullptr) return;
+    bool canVeLai = (tp->getTrangThaiSapXep() != 1);
+    int idx = tp->timViTriTheoSDT(tuKhoa.toStdString());
+    if (canVeLai) hienThiLenBang(tp->getTenTinh());
 
-    bool timThay = tp->kiemTraTonTai(tuKhoa.toStdString());
-    hienThiLenBang(tinh);
-
-    if (timThay) {
-        for (int i = 0; i < tableDanhBa->rowCount(); i++) {
-            if (tableDanhBa->item(i, 5)->text().endsWith(" " + tuKhoa)) {
-                tableDanhBa->selectRow(i);
-                QMessageBox::information(this, "Binary Search", "Tim thay thue bao tren bang!");
-                return;
-            }
-        }
+    if (idx != -1 && idx < tableDanhBa->rowCount()) {
+        tableDanhBa->selectRow(idx);
+        tableDanhBa->scrollToItem(tableDanhBa->item(idx, 0));
+        QMessageBox::information(this, "Binary Search", "Tim thay thue bao tren bang!");
     } else {
         QMessageBox::information(this, "Ket qua", "Khong tim thay so dien thoai nay!");
     }
@@ -212,20 +229,16 @@ void DanhBaWindow::onTimKiem()
 
 void DanhBaWindow::onSapXep()
 {
-    if (cbTinh->count() == 0) return;
-    string tinh = cbTinh->currentText().toStdString();
-    ThanhPho* tp = QuanLyDanhBa::getInstance().timThanhPho(tinh);
-    if (tp == nullptr) return;
+    ThanhPho* tp = getTinhHienTai();
+    if (!tp) return;
 
     bool ok;
     QString chon = QInputDialog::getItem(this, "Sap Xep", "Chon tieu chi:", {"1. Theo So dien thoai", "2. Theo Ten (A-Z)"}, 0, false, &ok);
     if (!ok) return;
 
     tp->sapXepDanhBa(chon.startsWith("1") ? 1 : 2);
-    if (currentUser != nullptr && currentUser->coQuyenChinhSua()) {
-        QuanLyDanhBa::getInstance().ghiFile();
-    }
-    hienThiLenBang(tinh);
+    if (currentUser && currentUser->coQuyenChinhSua()) QuanLyDanhBa::getInstance().ghiFileDanhBa();
+    hienThiLenBang(tp->getTenTinh());
 }
 
 void DanhBaWindow::onThongKe()
@@ -244,19 +257,21 @@ void DanhBaWindow::onThongKe()
     tbl->verticalHeader()->setVisible(false);
     tbl->setEditTriggers(QAbstractItemView::NoEditTriggers);
 
+    tbl->setUpdatesEnabled(false);
+    tbl->setRowCount(dsTP.size());
     int tongCN = 0, tongDN = 0, tongAll = 0;
     for (int i = 0; i < dsTP.size(); i++) {
-        ThanhPho* tp = dsTP[i];
+        const ThanhPho* tp = dsTP[i];
         int cn = tp->getSoCaNhan(), dn = tp->getSoDoanhNghiep(), tong = tp->getTongThueBao();
         tongCN += cn; tongDN += dn; tongAll += tong;
 
-        tbl->insertRow(i);
-        tbl->setItem(i, 0, new QTableWidgetItem(QString::fromStdString(tp->getTenTinh())));
-        tbl->setItem(i, 1, new QTableWidgetItem(QString::fromStdString(tp->getMaVung())));
-        tbl->setItem(i, 2, new QTableWidgetItem(QString::number(cn)));
-        tbl->setItem(i, 3, new QTableWidgetItem(QString::number(dn)));
-        tbl->setItem(i, 4, new QTableWidgetItem(QString::number(tong)));
+        dienDongBang(tbl, i, {
+            QString::fromStdString(tp->getTenTinh()),
+            QString::fromStdString(tp->getMaVung()),
+            QString::number(cn), QString::number(dn), QString::number(tong)
+        });
     }
+    tbl->setUpdatesEnabled(true);
     layout->addWidget(tbl);
 
     layout->addWidget(new QLabel(
@@ -267,24 +282,19 @@ void DanhBaWindow::onThongKe()
     QPushButton *btnDong = new QPushButton("Dong");
     connect(btnDong, &QPushButton::clicked, &dlg, &QDialog::accept);
     layout->addWidget(btnDong);
-
     dlg.exec();
 }
 
 // ==================== ADMINWINDOW (LOP CON) ====================
-AdminWindow::AdminWindow(NguoiDung* user, QWidget *parent)
-    : DanhBaWindow(user, parent)
-{
-    khoiTao();
-}
+AdminWindow::AdminWindow(NguoiDung* user, QWidget *parent) : DanhBaWindow(user, parent) { khoiTao(); }
 
 void AdminWindow::thietLapChucNangRieng()
 {
     setWindowTitle("QUAN TRI DANH BA DIEN THOAI - ADMIN (PBL2)");
     tableDanhBa->setSelectionMode(QAbstractItemView::ExtendedSelection);
 
-    btnThemTinh = new QPushButton("Them Tinh Moi");
-    btnXoaTinh  = new QPushButton("Xoa Tinh Nay");
+    QPushButton *btnThemTinh = new QPushButton("Them Tinh Moi");
+    QPushButton *btnXoaTinh  = new QPushButton("Xoa Tinh Nay");
     topLayout->addWidget(btnThemTinh);
     topLayout->addWidget(btnXoaTinh);
 
@@ -293,51 +303,34 @@ void AdminWindow::thietLapChucNangRieng()
 
     cbLoai = new QComboBox();
     cbLoai->addItems({"Ca Nhan", "Doanh Nghiep"});
-
-    txtTen = new QLineEdit();
-    txtTen->setPlaceholderText("Ten chu ho / Doanh nghiep");
-
+    txtTen      = taoInput("Ten chu ho / Doanh nghiep");
     lblDinhDanh = new QLabel("So CCCD:");
-    txtDinhDanh = new QLineEdit();
-    txtDinhDanh->setPlaceholderText("Nhap so CCCD");
+    txtDinhDanh = taoInput("Nhap so CCCD");
+    txtDiaChi   = taoInput("Nhap dia chi");
+    txtSoDuoi   = taoInput("Nhap so duoi dien thoai");
 
-    txtDiaChi = new QLineEdit();
-    txtDiaChi->setPlaceholderText("Nhap dia chi");
-
-    txtSoDuoi = new QLineEdit();
-    txtSoDuoi->setPlaceholderText("Nhap so duoi dien thoai");
-
-    formGrid->addWidget(new QLabel("Loai:"), 0, 0);
-    formGrid->addWidget(cbLoai, 0, 1);
-    formGrid->addWidget(lblDinhDanh, 0, 2);
-    formGrid->addWidget(txtDinhDanh, 0, 3);
-    formGrid->addWidget(new QLabel("So duoi:"), 0, 4);
-    formGrid->addWidget(txtSoDuoi, 0, 5);
-
-    formGrid->addWidget(new QLabel("Ten:"), 1, 0);
-    formGrid->addWidget(txtTen, 1, 1);
-    formGrid->addWidget(new QLabel("Dia chi:"), 1, 2);
-    formGrid->addWidget(txtDiaChi, 1, 3, 1, 3);
+    formGrid->addWidget(new QLabel("Loai:"), 0, 0);    formGrid->addWidget(cbLoai, 0, 1);
+    formGrid->addWidget(lblDinhDanh, 0, 2);            formGrid->addWidget(txtDinhDanh, 0, 3);
+    formGrid->addWidget(new QLabel("So duoi:"), 0, 4); formGrid->addWidget(txtSoDuoi, 0, 5);
+    formGrid->addWidget(new QLabel("Ten:"), 1, 0);     formGrid->addWidget(txtTen, 1, 1);
+    formGrid->addWidget(new QLabel("Dia chi:"), 1, 2); formGrid->addWidget(txtDiaChi, 1, 3, 1, 3);
     mainLayout->addWidget(grpForm);
 
     QHBoxLayout *btnLayout = new QHBoxLayout();
-    btnThemThueBao = new QPushButton("Them Thue Bao");
-    btnSuaThueBao  = new QPushButton("Cap Nhat (Sua)");
-    btnXoaThueBao  = new QPushButton("Xoa Da Chon");
-    btnXoaTrung    = new QPushButton("Loc Xoa Trung");
-
-    btnLayout->addWidget(btnThemThueBao);
-    btnLayout->addWidget(btnSuaThueBao);
-    btnLayout->addWidget(btnXoaThueBao);
-    btnLayout->addWidget(btnXoaTrung);
+    QPushButton *btnThem = new QPushButton("Them Thue Bao");
+    QPushButton *btnSua  = new QPushButton("Cap Nhat (Sua)");
+    QPushButton *btnXoa  = new QPushButton("Xoa Da Chon");
+    QPushButton *btnLoc  = new QPushButton("Loc Xoa Trung");
+    btnLayout->addWidget(btnThem); btnLayout->addWidget(btnSua);
+    btnLayout->addWidget(btnXoa);  btnLayout->addWidget(btnLoc);
     mainLayout->addLayout(btnLayout);
 
     connect(btnThemTinh, &QPushButton::clicked, this, &AdminWindow::onThemTinh);
-    connect(btnXoaTinh, &QPushButton::clicked, this, &AdminWindow::onXoaTinh);
-    connect(btnThemThueBao, &QPushButton::clicked, this, &AdminWindow::onThemThueBao);
-    connect(btnSuaThueBao, &QPushButton::clicked, this, &AdminWindow::onSuaThueBao);
-    connect(btnXoaThueBao, &QPushButton::clicked, this, &AdminWindow::onXoaThueBao);
-    connect(btnXoaTrung, &QPushButton::clicked, this, &AdminWindow::onXoaTrung);
+    connect(btnXoaTinh,  &QPushButton::clicked, this, &AdminWindow::onXoaTinh);
+    connect(btnThem,     &QPushButton::clicked, this, &AdminWindow::onThemThueBao);
+    connect(btnSua,      &QPushButton::clicked, this, &AdminWindow::onSuaThueBao);
+    connect(btnXoa,      &QPushButton::clicked, this, &AdminWindow::onXoaThueBao);
+    connect(btnLoc,      &QPushButton::clicked, this, &AdminWindow::onXoaTrung);
     connect(tableDanhBa, &QTableWidget::cellClicked, this, &AdminWindow::onChonDong);
     connect(cbTinh, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &AdminWindow::lamMoiForm);
     connect(cbLoai, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this](int idx) {
@@ -347,27 +340,35 @@ void AdminWindow::thietLapChucNangRieng()
 
 void AdminWindow::onChonDong(int row, int)
 {
-    ThanhPho* tp = QuanLyDanhBa::getInstance().timThanhPho(cbTinh->currentText().toStdString());
-    if (tp == nullptr) return;
+    ThanhPho* tp = getTinhHienTai();
+    if (!tp || row < 0 || row >= tp->getTongThueBao()) return;
 
-    auto& ds = tp->getDanhSachThueBao();
-    if (row < 0 || row >= ds.size()) return;
-
-    cbLoai->setCurrentIndex(ds[row]->getLoai() == 1 ? 0 : 1);
-    txtTen->setText(QString::fromStdString(ds[row]->getTenDonVi()));
-    txtDinhDanh->setText(QString::fromStdString(ds[row]->getDinhDanh()));
-    txtDiaChi->setText(QString::fromStdString(ds[row]->getDiaChi()));
-    txtSoDuoi->setText(QString::fromStdString(ds[row]->getSoDuoi()));
+    const ThueBaoCoDinh* tb = tp->getDanhSachThueBao()[row];
+    cbLoai->setCurrentIndex(tb->getLoai() == 1 ? 0 : 1);
+    txtTen->setText(QString::fromStdString(tb->getTenDonVi()));
+    txtDinhDanh->setText(QString::fromStdString(tb->getDinhDanh()));
+    txtDiaChi->setText(QString::fromStdString(tb->getDiaChi()));
+    txtSoDuoi->setText(QString::fromStdString(tb->getSoDuoi()));
 }
 
 void AdminWindow::lamMoiForm()
 {
     tableDanhBa->clearSelection();
     cbLoai->setCurrentIndex(0);
-    txtTen->clear();
-    txtDinhDanh->clear();
-    txtDiaChi->clear();
-    txtSoDuoi->clear();
+    txtTen->clear(); txtDinhDanh->clear(); txtDiaChi->clear(); txtSoDuoi->clear();
+}
+
+bool AdminWindow::layThongTinForm(string& ten, string& dd, string& dc, string& sd, const QString& thongBaoThieu)
+{
+    QString qTen = txtTen->text().trimmed(), qDd = txtDinhDanh->text().trimmed();
+    QString qDc  = txtDiaChi->text().trimmed(), qSd = txtSoDuoi->text().trimmed();
+    if (!kiemTraHopLe({qTen, qDd, qDc, qSd}, thongBaoThieu)) return false;
+    if (!chiChuaChuSo(qSd)) {
+        QMessageBox::warning(this, "Khong hop le", "So duoi dien thoai chi duoc chua cac chu so!");
+        return false;
+    }
+    ten = qTen.toStdString(); dd = qDd.toStdString(); dc = qDc.toStdString(); sd = qSd.toStdString();
+    return true;
 }
 
 void AdminWindow::onThemTinh()
@@ -375,32 +376,31 @@ void AdminWindow::onThemTinh()
     bool ok;
     QString ten = QInputDialog::getText(this, "Them Tinh", "Nhap ten tinh/thanh pho moi:", QLineEdit::Normal, "", &ok).trimmed();
     if (!ok || ten.isEmpty()) return;
-
     QString maVung = QInputDialog::getText(this, "Them Tinh", "Nhap ma vung (VD: 0236):", QLineEdit::Normal, "", &ok).trimmed();
-    if (!ok || maVung.isEmpty()) return;
-
-    if (!kiemTraHopLe({ten, maVung}, "")) return;
-
-    if (!QuanLyDanhBa::getInstance().themTinh(ten.toStdString(), maVung.toStdString())) {
-        QMessageBox::critical(this, "Loi", "Ten tinh hoac ma vung da ton tai!");
+    if (!ok || maVung.isEmpty() || !kiemTraHopLe({ten, maVung}, "")) return;
+    if (!chiChuaChuSo(maVung)) {
+        QMessageBox::warning(this, "Khong hop le", "Ma vung chi duoc chua cac chu so!");
         return;
     }
 
-    taiDanhSachTinh();
-    cbTinh->setCurrentText(ten);
+    string tenStr = ten.toStdString();
+    if (!QuanLyDanhBa::getInstance().themTinh(tenStr, maVung.toStdString())) {
+        QMessageBox::critical(this, "Loi", "Ten tinh hoac ma vung da ton tai!");
+        return;
+    }
+    taiDanhSachTinh(tenStr);
 }
 
 void AdminWindow::onXoaTinh()
 {
-    if (cbTinh->count() == 0) return;
-    QString tinh = cbTinh->currentText();
+    ThanhPho* tp = getTinhHienTai();
+    if (!tp) return;
+
+    QString tinh = QString::fromStdString(tp->getTenTinh());
     if (QMessageBox::question(this, "Xac nhan", "Xoa tinh " + tinh + " va toan bo danh ba?", QMessageBox::Yes | QMessageBox::No) == QMessageBox::Yes) {
-        ThanhPho* tp = QuanLyDanhBa::getInstance().timThanhPho(tinh.toStdString());
-        string maVung = tp ? tp->getMaVung() : "";
-
-        QuanLyDanhBa::getInstance().xoaTinh(tinh.toStdString());
+        string maVung = tp->getMaVung();
+        QuanLyDanhBa::getInstance().xoaTinh(tp->getTenTinh());
         if (!maVung.empty()) QuanLyTaiKhoan::getInstance().huyLienKetTheoMaVung(maVung);
-
         taiDanhSachTinh();
         lamMoiForm();
     }
@@ -408,76 +408,57 @@ void AdminWindow::onXoaTinh()
 
 void AdminWindow::onThemThueBao()
 {
-    if (cbTinh->count() == 0) return;
-    string tinh = cbTinh->currentText().toStdString();
-    ThanhPho* tp = QuanLyDanhBa::getInstance().timThanhPho(tinh);
-    if (tp == nullptr) return;
-
-    QString ten = txtTen->text().trimmed();
-    QString dd  = txtDinhDanh->text().trimmed();
-    QString dc  = txtDiaChi->text().trimmed();
-    QString sd  = txtSoDuoi->text().trimmed();
-
-    if (!kiemTraHopLe({ten, dd, dc, sd}, "Vui long nhap day du thong tin o khung ben duoi!")) return;
+    ThanhPho* tp = getTinhHienTai();
+    string ten, dd, dc, sd;
+    if (!tp || !layThongTinForm(ten, dd, dc, sd, "Vui long nhap day du thong tin o khung ben duoi!")) return;
 
     ThueBaoCoDinh* tb = (cbLoai->currentIndex() == 0)
-        ? static_cast<ThueBaoCoDinh*>(new ThueBaoCaNhan(ten.toStdString(), dd.toStdString(), dc.toStdString(), sd.toStdString()))
-        : static_cast<ThueBaoCoDinh*>(new ThueBaoDoanhNghiep(ten.toStdString(), dd.toStdString(), dc.toStdString(), sd.toStdString()));
+        ? static_cast<ThueBaoCoDinh*>(new ThueBaoCaNhan(ten, dd, dc, sd))
+        : static_cast<ThueBaoCoDinh*>(new ThueBaoDoanhNghiep(ten, dd, dc, sd));
 
     if (!tp->themThueBao(tb)) {
         delete tb;
-        hienThiLenBang(tinh);
         QMessageBox::critical(this, "Loi", "So dien thoai da ton tai trong tinh!");
         return;
     }
 
-    QuanLyDanhBa::getInstance().ghiFile();
-    hienThiLenBang(tinh);
+    QuanLyDanhBa::getInstance().ghiFileDanhBa();
+    string tkMoi = QuanLyTaiKhoan::getInstance().taoTaiKhoanMacDinh(tp->getMaVung(), sd, ten);
+    hienThiLenBang(tp->getTenTinh());
     lamMoiForm();
-    QMessageBox::information(this, "Thanh cong", "Da them thue bao moi thanh cong!");
+
+    QString thongBao = "Da them thue bao moi thanh cong!";
+    if (!tkMoi.empty()) {
+        thongBao += "\nTai khoan lien ket: " + QString::fromStdString(tkMoi) + " | Mat khau: 123456";
+    }
+    QMessageBox::information(this, "Thanh cong", thongBao);
 }
 
 void AdminWindow::onSuaThueBao()
 {
     QModelIndexList selectedRows = tableDanhBa->selectionModel()->selectedRows();
-    if (selectedRows.isEmpty()) {
-        QMessageBox::warning(this, "Chu y", "Vui long click chon mot thue bao tren bang de sua!");
-        return;
-    }
-    if (selectedRows.size() > 1) {
-        QMessageBox::warning(this, "Chu y", "Chi duoc chon 1 thue bao khi sua!");
+    if (selectedRows.size() != 1) {
+        QMessageBox::warning(this, "Chu y", selectedRows.isEmpty()
+            ? "Vui long click chon mot thue bao tren bang de sua!"
+            : "Chi duoc chon 1 thue bao khi sua!");
         return;
     }
 
+    ThanhPho* tp = getTinhHienTai();
     int row = selectedRows.first().row();
-    string tinh = cbTinh->currentText().toStdString();
-    ThanhPho* tp = QuanLyDanhBa::getInstance().timThanhPho(tinh);
-    if (tp == nullptr) return;
+    string ten, dd, dc, sd;
+    if (!tp || row < 0 || row >= tp->getTongThueBao()) return;
+    if (!layThongTinForm(ten, dd, dc, sd, "Vui long nhap day du thong tin can cap nhat!")) return;
 
-    auto& ds = tp->getDanhSachThueBao();
-    if (row < 0 || row >= ds.size()) return;
-    string soDuoiCu = ds[row]->getSoDuoi();
-
-    QString ten = txtTen->text().trimmed();
-    QString dd  = txtDinhDanh->text().trimmed();
-    QString dc  = txtDiaChi->text().trimmed();
-    QString sd  = txtSoDuoi->text().trimmed();
-
-    if (!kiemTraHopLe({ten, dd, dc, sd}, "Vui long nhap day du thong tin can cap nhat!")) return;
-
-    int loai = (cbLoai->currentIndex() == 0) ? 1 : 2;
-    if (!tp->suaThueBao(row, loai, ten.toStdString(), dd.toStdString(), dc.toStdString(), sd.toStdString())) {
-        hienThiLenBang(tinh);
+    string soDuoiCu = tp->getDanhSachThueBao()[row]->getSoDuoi();
+    if (!tp->suaThueBao(row, cbLoai->currentIndex() == 0 ? 1 : 2, ten, dd, dc, sd)) {
         QMessageBox::critical(this, "Loi", "So dien thoai moi bi trung lap!");
         return;
     }
 
-    if (sd.toStdString() != soDuoiCu) {
-        QuanLyTaiKhoan::getInstance().capNhatSoDuoiLienKet(tp->getMaVung(), soDuoiCu, sd.toStdString());
-    }
-
-    QuanLyDanhBa::getInstance().ghiFile();
-    hienThiLenBang(tinh);
+    if (sd != soDuoiCu) QuanLyTaiKhoan::getInstance().capNhatSoDuoiLienKet(tp->getMaVung(), soDuoiCu, sd);
+    QuanLyDanhBa::getInstance().ghiFileDanhBa();
+    hienThiLenBang(tp->getTenTinh());
     lamMoiForm();
     QMessageBox::information(this, "Thanh cong", "Da cap nhat thong tin thue bao!");
 }
@@ -490,34 +471,30 @@ void AdminWindow::onXoaThueBao()
         return;
     }
 
-    string tinh = cbTinh->currentText().toStdString();
-    ThanhPho* tp = QuanLyDanhBa::getInstance().timThanhPho(tinh);
-    if (tp == nullptr) return;
+    ThanhPho* tp = getTinhHienTai();
+    if (!tp) return;
 
     QString cauHoi = (selectedRows.size() == 1)
         ? "Xoa thue bao " + tableDanhBa->item(selectedRows.first().row(), 2)->text() + "?"
         : "Ban co chac muon xoa " + QString::number(selectedRows.size()) + " thue bao da chon?";
-
     if (QMessageBox::question(this, "Xac nhan", cauHoi, QMessageBox::Yes | QMessageBox::No) != QMessageBox::Yes) return;
 
-    auto& ds = tp->getDanhSachThueBao();
-    Vector<string> dsSoCanXoa;
+    const auto& ds = tp->getDanhSachThueBao();
+    Vector<int> dsChiSo(selectedRows.size());
+    Vector<string> dsSoCanXoa(selectedRows.size());
     for (int i = 0; i < selectedRows.size(); i++) {
         int r = selectedRows[i].row();
-        if (r >= 0 && r < ds.size()) dsSoCanXoa.push_back(ds[r]->getSoDuoi());
-    }
-
-    int soDaXoa = 0;
-    for (int i = 0; i < dsSoCanXoa.size(); i++) {
-        if (tp->xoaThueBao(dsSoCanXoa[i])) {
-            QuanLyTaiKhoan::getInstance().huyLienKetThueBao(tp->getMaVung(), dsSoCanXoa[i]);
-            soDaXoa++;
+        if (r >= 0 && r < ds.size()) {
+            dsChiSo.push_back(r);
+            dsSoCanXoa.push_back(ds[r]->getSoDuoi());
         }
     }
 
+    int soDaXoa = tp->xoaTheoChiSo(dsChiSo);
     if (soDaXoa > 0) {
-        QuanLyDanhBa::getInstance().ghiFile();
-        hienThiLenBang(tinh);
+        QuanLyTaiKhoan::getInstance().huyLienKetNhieuThueBao(tp->getMaVung(), dsSoCanXoa);
+        QuanLyDanhBa::getInstance().ghiFileDanhBa();
+        hienThiLenBang(tp->getTenTinh());
         lamMoiForm();
         QMessageBox::information(this, "Thanh cong", "Da xoa thanh cong " + QString::number(soDaXoa) + " thue bao!");
     }
@@ -525,31 +502,28 @@ void AdminWindow::onXoaThueBao()
 
 void AdminWindow::onXoaTrung()
 {
-    if (cbTinh->count() == 0) return;
-    string tinh = cbTinh->currentText().toStdString();
-    ThanhPho* tp = QuanLyDanhBa::getInstance().timThanhPho(tinh);
-    if (tp == nullptr) return;
+    ThanhPho* tp = getTinhHienTai();
+    if (!tp) return;
 
     Vector<string> dsDaXoa = tp->xoaSoTrung();
-    if (!dsDaXoa.empty()) QuanLyDanhBa::getInstance().ghiFile();
-    hienThiLenBang(tinh);
+    if (!dsDaXoa.empty()) QuanLyDanhBa::getInstance().ghiFileDanhBa();
+    hienThiLenBang(tp->getTenTinh());
     lamMoiForm();
 
-    if (!dsDaXoa.empty()) {
-        QString msg = "Da xoa " + QString::number(dsDaXoa.size()) + " so dien thoai bi trung:\n";
-        for (int i = 0; i < dsDaXoa.size(); i++) msg += "- " + QString::fromStdString(dsDaXoa[i]) + "\n";
-        QMessageBox::information(this, "Loc trung", msg);
-    } else {
+    if (dsDaXoa.empty()) {
         QMessageBox::information(this, "Loc trung", "Khong co so nao bi trung!");
+        return;
     }
+    QString msg = "Da xoa " + QString::number(dsDaXoa.size()) + " so dien thoai bi trung:\n";
+    for (int i = 0; i < dsDaXoa.size(); i++) msg += "- " + QString::fromStdString(dsDaXoa[i]) + "\n";
+    QMessageBox::information(this, "Loc trung", msg);
 }
 
 // ==================== USERWINDOW (LOP CON) ====================
-UserWindow::UserWindow(NguoiDung* user, QWidget *parent)
-    : DanhBaWindow(user, parent)
+UserWindow::UserWindow(NguoiDung* user, QWidget *parent) : DanhBaWindow(user, parent)
 {
     khoiTao();
-    taiThongTinThueBaoCuaToi();
+    taiThongTinThueBaoCuaToi(true);
 }
 
 void UserWindow::thietLapChucNangRieng()
@@ -560,32 +534,19 @@ void UserWindow::thietLapChucNangRieng()
     QGridLayout *grid = new QGridLayout(grpCuaToi);
 
     lblThongTinSoHuu = new QLabel("Dang tai thong tin thue bao...");
-
     cbLoaiCuaToi = new QComboBox();
     cbLoaiCuaToi->addItems({"Ca Nhan", "Doanh Nghiep"});
-
     lblDinhDanhCuaToi = new QLabel("So CCCD:");
-    txtDinhDanhCuaToi = new QLineEdit();
-    txtDinhDanhCuaToi->setPlaceholderText("Nhap so CCCD");
-
-    txtTenCuaToi = new QLineEdit();
-    txtTenCuaToi->setPlaceholderText("Nhap ten chu thue bao / Doanh nghiep");
-
-    txtDiaChiCuaToi = new QLineEdit();
-    txtDiaChiCuaToi->setPlaceholderText("Nhap dia chi");
-
-    btnCapNhatCuaToi = new QPushButton("Cap Nhat Thong Tin");
+    txtDinhDanhCuaToi = taoInput("Nhap so CCCD");
+    txtTenCuaToi      = taoInput("Nhap ten chu thue bao / Doanh nghiep");
+    txtDiaChiCuaToi   = taoInput("Nhap dia chi");
+    btnCapNhatCuaToi  = new QPushButton("Cap Nhat Thong Tin");
 
     grid->addWidget(lblThongTinSoHuu, 0, 0, 1, 5);
-    grid->addWidget(new QLabel("Loai:"), 1, 0);
-    grid->addWidget(cbLoaiCuaToi, 1, 1);
-    grid->addWidget(lblDinhDanhCuaToi, 1, 2);
-    grid->addWidget(txtDinhDanhCuaToi, 1, 3, 1, 2);
-
-    grid->addWidget(new QLabel("Ten:"), 2, 0);
-    grid->addWidget(txtTenCuaToi, 2, 1);
-    grid->addWidget(new QLabel("Dia chi:"), 2, 2);
-    grid->addWidget(txtDiaChiCuaToi, 2, 3);
+    grid->addWidget(new QLabel("Loai:"), 1, 0);    grid->addWidget(cbLoaiCuaToi, 1, 1);
+    grid->addWidget(lblDinhDanhCuaToi, 1, 2);      grid->addWidget(txtDinhDanhCuaToi, 1, 3, 1, 2);
+    grid->addWidget(new QLabel("Ten:"), 2, 0);     grid->addWidget(txtTenCuaToi, 2, 1);
+    grid->addWidget(new QLabel("Dia chi:"), 2, 2); grid->addWidget(txtDiaChiCuaToi, 2, 3);
     grid->addWidget(btnCapNhatCuaToi, 2, 4);
     mainLayout->addWidget(grpCuaToi);
 
@@ -595,85 +556,56 @@ void UserWindow::thietLapChucNangRieng()
     });
 }
 
-void UserWindow::taiThongTinThueBaoCuaToi()
+void UserWindow::taiThongTinThueBaoCuaToi(bool chonTinh)
 {
     auto khoaForm = [this](const QString& thongBao) {
         lblThongTinSoHuu->setText(thongBao);
-        cbLoaiCuaToi->setEnabled(false);
-        txtDinhDanhCuaToi->setEnabled(false);
-        txtTenCuaToi->setEnabled(false);
-        txtDiaChiCuaToi->setEnabled(false);
-        btnCapNhatCuaToi->setEnabled(false);
+        QWidget* ds[] = {cbLoaiCuaToi, txtDinhDanhCuaToi, txtTenCuaToi, txtDiaChiCuaToi, btnCapNhatCuaToi};
+        for (QWidget* w : ds) w->setEnabled(false);
     };
 
-    if (currentUser == nullptr || currentUser->getMaVung().empty() || currentUser->getSoDuoi().empty()) {
+    if (!currentUser || currentUser->getMaVung().empty() || currentUser->getSoDuoi().empty()) {
         khoaForm("<i>Tai khoan nay chua duoc lien ket voi thue bao nao.</i>");
         return;
     }
 
     ThanhPho* tp = QuanLyDanhBa::getInstance().timThanhPhoTheoMaVung(currentUser->getMaVung());
-    if (tp == nullptr) {
-        khoaForm("<i>Khong tim thay du lieu tinh/thanh pho cua thue bao.</i>");
-        return;
-    }
+    if (!tp) { khoaForm("<i>Khong tim thay du lieu tinh/thanh pho cua thue bao.</i>"); return; }
 
-    ThueBaoCoDinh* tbCuaToi = nullptr;
-    const auto& ds = tp->getDanhSachThueBao();
-    for (int i = 0; i < ds.size(); i++) {
-        if (ds[i]->getSoDuoi() == currentUser->getSoDuoi()) {
-            tbCuaToi = ds[i];
-            break;
-        }
-    }
+    int idx = tp->timViTriKhongSapXep(currentUser->getSoDuoi());
+    if (idx == -1) { khoaForm("<i>Thue bao lien ket khong con ton tai trong he thong.</i>"); return; }
 
-    if (tbCuaToi == nullptr) {
-        khoaForm("<i>Thue bao lien ket khong con ton tai trong he thong.</i>");
-        return;
-    }
-
-    bool chuaCapNhat = tbCuaToi->getTenDonVi().empty() || tbCuaToi->getDinhDanh().empty() || tbCuaToi->getDiaChi().empty();
-    QString canhBao = chuaCapNhat ? " <span style='color:#d9534f;'>(Chua cap nhat day du thong tin!)</span>" : "";
+    const ThueBaoCoDinh* tb = tp->getDanhSachThueBao()[idx];
+    bool chuaDu = tb->getTenDonVi().empty() || tb->getDinhDanh().empty() || tb->getDiaChi().empty();
 
     lblThongTinSoHuu->setText(
         QString("<b>Tinh/TP:</b> %1 | <b>So dien thoai:</b> (%2) %3%4")
             .arg(QString::fromStdString(tp->getTenTinh()))
             .arg(QString::fromStdString(tp->getMaVung()))
-            .arg(QString::fromStdString(tbCuaToi->getSoDuoi()))
-            .arg(canhBao)
+            .arg(QString::fromStdString(tb->getSoDuoi()))
+            .arg(chuaDu ? " <span style='color:#d9534f;'>(Chua cap nhat day du thong tin!)</span>" : "")
     );
 
-    cbLoaiCuaToi->setCurrentIndex(tbCuaToi->getLoai() == 1 ? 0 : 1);
-    txtTenCuaToi->setText(QString::fromStdString(tbCuaToi->getTenDonVi()));
-    txtDinhDanhCuaToi->setText(QString::fromStdString(tbCuaToi->getDinhDanh()));
-    txtDiaChiCuaToi->setText(QString::fromStdString(tbCuaToi->getDiaChi()));
-
-    cbTinh->setCurrentText(QString::fromStdString(tp->getTenTinh()));
+    cbLoaiCuaToi->setCurrentIndex(tb->getLoai() == 1 ? 0 : 1);
+    txtTenCuaToi->setText(QString::fromStdString(tb->getTenDonVi()));
+    txtDinhDanhCuaToi->setText(QString::fromStdString(tb->getDinhDanh()));
+    txtDiaChiCuaToi->setText(QString::fromStdString(tb->getDiaChi()));
+    if (chonTinh) cbTinh->setCurrentText(QString::fromStdString(tp->getTenTinh()));
 }
 
 void UserWindow::onCapNhatCuaToi()
 {
-    if (currentUser == nullptr) return;
-
-    QString tenMoi = txtTenCuaToi->text().trimmed();
-    QString ddMoi  = txtDinhDanhCuaToi->text().trimmed();
-    QString dcMoi  = txtDiaChiCuaToi->text().trimmed();
-
-    if (!kiemTraHopLe({tenMoi, ddMoi, dcMoi}, "Vui long nhap day du Ten, CCCD/MST va Dia chi!")) return;
+    if (!currentUser) return;
+    QString ten = txtTenCuaToi->text().trimmed(), dd = txtDinhDanhCuaToi->text().trimmed(), dc = txtDiaChiCuaToi->text().trimmed();
+    if (!kiemTraHopLe({ten, dd, dc}, "Vui long nhap day du Ten, CCCD/MST va Dia chi!")) return;
 
     ThanhPho* tp = QuanLyDanhBa::getInstance().timThanhPhoTheoMaVung(currentUser->getMaVung());
-    if (tp == nullptr) return;
+    int idx = tp ? tp->timViTriKhongSapXep(currentUser->getSoDuoi()) : -1;
+    if (idx == -1) return;
 
-    int loaiMoi = (cbLoaiCuaToi->currentIndex() == 0) ? 1 : 2;
-    const auto& ds = tp->getDanhSachThueBao();
-
-    for (int i = 0; i < ds.size(); i++) {
-        if (ds[i]->getSoDuoi() == currentUser->getSoDuoi()) {
-            tp->suaThueBao(i, loaiMoi, tenMoi.toStdString(), ddMoi.toStdString(), dcMoi.toStdString(), currentUser->getSoDuoi());
-            QuanLyDanhBa::getInstance().ghiFile();
-            taiThongTinThueBaoCuaToi();
-            hienThiLenBang(cbTinh->currentText().toStdString());
-            QMessageBox::information(this, "Thanh cong", "Da cap nhat thong tin thue bao cua ban!");
-            return;
-        }
-    }
+    tp->suaThueBao(idx, cbLoaiCuaToi->currentIndex() == 0 ? 1 : 2, ten.toStdString(), dd.toStdString(), dc.toStdString(), currentUser->getSoDuoi());
+    QuanLyDanhBa::getInstance().ghiFileDanhBa();
+    taiThongTinThueBaoCuaToi(false);
+    hienThiLenBang(cbTinh->currentText().toStdString());
+    QMessageBox::information(this, "Thanh cong", "Da cap nhat thong tin thue bao cua ban!");
 }

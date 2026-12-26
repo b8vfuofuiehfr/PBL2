@@ -5,8 +5,6 @@
 #include "Vector.h"
 #include <string>
 
-using namespace std;
-
 class QuanLyDanhBa
 {
 private:
@@ -24,14 +22,16 @@ public:
     }
 
     const Vector<ThanhPho*>& getDanhSachThanhPho() const { return dsThanhPho; }
-    ThanhPho* timThanhPho(const string& tenTinh);
-    ThanhPho* timThanhPhoTheoMaVung(const string& maVung);
+    ThanhPho* timThanhPho(const std::string& tenTinh);
+    ThanhPho* timThanhPhoTheoMaVung(const std::string& maVung);
 
-    bool themTinh(const string& tenTinh, const string& maVung);
-    void xoaTinh(const string& tenTinh);
+    bool themTinh(const std::string& tenTinh, const std::string& maVung);
+    void xoaTinh(const std::string& tenTinh);
 
     void docFile();
     void ghiFile();
+    void ghiFileTinh();
+    void ghiFileDanhBa();
 };
 
 #endif

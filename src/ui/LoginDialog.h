@@ -11,10 +11,7 @@ class LoginDialog : public QDialog
 private:
     QLineEdit *txtUser;
     QLineEdit *txtPass;
-    QPushButton *btnDangNhap;
-    QPushButton *btnMoDangKy;
-
-    NguoiDung* nguoiDung;
+    NguoiDung *nguoiDung;
 
 private slots:
     void onDangNhap();
@@ -22,8 +19,7 @@ private slots:
 
 public:
     explicit LoginDialog(QWidget *parent = nullptr);
-    ~LoginDialog();
-
+    ~LoginDialog() { delete nguoiDung; }
     NguoiDung* takeNguoiDung();
 };
 
